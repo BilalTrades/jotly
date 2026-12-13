@@ -13,6 +13,7 @@
     "desktop": "tauri dev",
     "portable": "tauri build --no-bundle && node scripts/make-portable.mjs",
     "package:windows": "tauri build --bundles nsis,msi",
+    "package:linux": "tauri build --bundles deb,appimage",
     "tauri": "tauri",
     "test": "tsx --test tests/core.test.ts"
   },

@@ -1,7 +1,7 @@
 # jotly
 <img width="1365" height="720" alt="image" src="https://github.com/user-attachments/assets/3ed174cb-17e4-4689-9a40-7e91c94d3da4" />
 
-**By BilalTrades [@bilal_tradess](https://www.instagram.com/bilal_tradess/)** · 100% free · Offline-first trading journal for Windows 10 & 11.
+**By BilalTrades [@bilal_tradess](https://www.instagram.com/bilal_tradess/)** · 100% free · Offline-first trading journal for Windows 10 & 11 and Linux.
 
 An original React + TypeScript + Tailwind interface inside **Tauri v2**, with a Rust persistence and compressed-backup backend. No Electron, hosted database, analytics SDK, subscription, sign-in or runtime CDN. UI icons, charts, layouts and connectors are original code; framework dependencies and locally bundled open-source fonts retain their own licenses.
 
@@ -11,6 +11,7 @@ An original React + TypeScript + Tailwind interface inside **Tauri v2**, with a 
 - Five parser/default-data validation tests pass (`npm test`).
 - Browser smoke test passes: dashboard, manual trade, reload persistence, CSV import, weekly reflection, light theme, and strategy navigation, without runtime errors.
 - **Windows Rust compilation, installers, MQL compilation and live-terminal reconciliation have not been verified here.** This workspace has no Rust toolchain or Windows SDK. The supplied files are a source delivery, not a signed or release-certified Windows executable.
+- **Linux packaging (`.deb`, AppImage, portable binary) is configured but has not been built in this workspace** either (no Rust toolchain here). Build it on Linux Mint/Ubuntu with the commands below, or via the included `linux.yml` GitHub Actions workflow.
 - The 3–20 MB bundle and <15 MB executable sizes are targets, not measured results. Release optimization is configured. WebView2 is not bundled; an offline fixed runtime would substantially exceed that size target.
 
 ## Windows prerequisites
@@ -42,6 +43,45 @@ The portable executable requires WebView2 and stores data in the same per-user d
 
 A manually triggered `.github/workflows/windows.yml` workflow is included to build downloadable Windows artifacts if you put this source in a GitHub repository. That workflow has not been run here.
 
+## Linux (Linux Mint, Ubuntu, Debian)
+
+1. A 64-bit Linux desktop. **Linux Mint 21/22, Ubuntu 22.04+ and Debian 12** are the expected targets. Git and **Node.js LTS** (22 recommended).
+2. Rust stable toolchain through rustup (`https://rustup.rs`), or your distro's `rustc`/`cargo` (1.77.2 or newer).
+3. Tauri's system libraries. On Linux Mint / Ubuntu / Debian:
+
+```sh
+sudo apt update
+sudo apt install build-essential curl wget file libssl-dev \
+  libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+  librsvg2-dev libxdo-dev patchelf
+```
+
+In a terminal from the project directory:
+
+```sh
+npm ci
+npm test
+npm run desktop          # native Tauri development window
+npm run build            # production frontend + native bundles
+npm run portable         # dist-portable/jotly
+npm run package:linux    # .deb + AppImage
+```
+
+Build outputs:
+
+- `src-tauri/target/release/jotly`
+- `dist-portable/jotly` after `npm run portable`
+- `src-tauri/target/release/bundle/deb/*.deb`
+- `src-tauri/target/release/bundle/appimage/*.AppImage`
+
+Install the `.deb` with `sudo apt install ./jotly_1.0.0_amd64.deb`; it declares the webkit2gtk runtime as a package dependency, so `apt` pulls it in automatically. The AppImage bundles the webview runtime and runs standalone, but AppImages need FUSE: `sudo apt install libfuse2` (Linux Mint 21 / Ubuntu 22.04) or `sudo apt install libfuse2t64` (Linux Mint 22 / Ubuntu 24.04). The portable binary uses the system webkit2gtk.
+
+All three store journal data in `~/.local/share/jotly/data/`, so you can switch between installed, AppImage and portable builds freely.
+
+**MT4/MT5 on Linux:** those terminals usually run under **Wine**. The sync EAs work unchanged; in **Check MT4 / MT5 local folder** just pick the folder inside your Wine prefix, e.g. `~/.wine/drive_c/users/<you>/AppData/Roaming/MetaQuotes/Terminal/Common/Files/jotly`.
+
+A manually triggered `.github/workflows/linux.yml` workflow builds the same Linux artifacts (on `ubuntu-22.04` for broad glibc compatibility) if you put this source in a GitHub repository. That workflow has not been run here.
+
 ## Browser preview
 
 ```sh
@@ -50,7 +90,7 @@ npm run dev -- --host 0.0.0.0
 npm run frontend:build
 ```
 
-The preview uses this browser origin's **localStorage**, not Windows filesystem storage. It has the same UI and journal features, gzip backup download/upload, but native folders and dialogs require Tauri. Browser storage has a small quota: large screenshots can exhaust it. Desktop journal files avoid that particular quota. Save failures are shown in the UI; keep regular backups. Browser and desktop journals do not automatically synchronize.
+The preview uses this browser origin's **localStorage**, not desktop filesystem storage. It has the same UI and journal features, gzip backup download/upload, but native folders and dialogs require Tauri. Browser storage has a small quota: large screenshots can exhaust it. Desktop journal files avoid that particular quota. Save failures are shown in the UI; keep regular backups. Browser and desktop journals do not automatically synchronize.
 
 ## Getting started
 
@@ -111,10 +151,13 @@ Choose **Import trades → Check MT4 / MT5 local folder**. Select the folder con
 
 ## Storage, backups and privacy
 
-Desktop data directory is strictly:
+Desktop data directory is strictly (per user, never beside the executable):
 
 ```text
-%LOCALAPPDATA%\jotly\data\
+Windows: %LOCALAPPDATA%\jotly\data\
+Linux:   ~/.local/share/jotly/data/
+macOS:   ~/Library/Application Support/jotly/data/
+
   journal.json
   journal.previous.json
 ```
@@ -148,6 +191,6 @@ npx playwright install --with-deps chromium
 node tests/smoke.mjs
 ```
 
-`src/types.ts` — domain model. `src/lib/core.ts` — defaults, CSV parser, mapper, deduplication, validation. `src/lib/storage.ts` — Tauri/browser persistence and backups. `src/App.tsx` — account-aware screens, original SVG analytics, inspectors and editors. `src/components/Icon.tsx` — original line icons. `src/style.css` — responsive slate/amber design with local fonts and theme tokens. `src-tauri/` — native commands, release config and scoped capabilities. `connectors/` — local-only MQL exporters. `.github/workflows/` — optional Windows artifact build.
+`src/types.ts` — domain model. `src/lib/core.ts` — defaults, CSV parser, mapper, deduplication, validation. `src/lib/storage.ts` — Tauri/browser persistence and backups. `src/App.tsx` — account-aware screens, original SVG analytics, inspectors and editors. `src/components/Icon.tsx` — original line icons. `src/style.css` — responsive slate/amber design with local fonts and theme tokens. `src-tauri/` — native commands, release config and scoped capabilities. `connectors/` — local-only MQL exporters. `.github/workflows/` — optional Windows and Linux artifact builds.
 
-Before public release: run Windows builds, test dialogs/restore/data recovery, compile both EAs, reconcile real broker exports including partial exits/timezones, measure installer sizes, and optionally code-sign installers.
+Before public release: run Windows and Linux builds, test dialogs/restore/data recovery, compile both EAs, reconcile real broker exports including partial exits/timezones, measure installer sizes, and optionally code-sign installers.
