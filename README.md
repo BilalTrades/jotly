@@ -11,7 +11,7 @@ An original React + TypeScript + Tailwind interface inside **Tauri v2**, with a 
 - Five parser/default-data validation tests pass (`npm test`).
 - Browser smoke test passes: dashboard, manual trade, reload persistence, CSV import, weekly reflection, light theme, and strategy navigation, without runtime errors.
 - **Windows Rust compilation, installers, MQL compilation and live-terminal reconciliation have not been verified here.** This workspace has no Rust toolchain or Windows SDK. The supplied files are a source delivery, not a signed or release-certified Windows executable.
-- **Linux packaging (`.deb`, AppImage, portable binary) is configured but has not been built in this workspace** either (no Rust toolchain here). Build it on Linux Mint/Ubuntu with the commands below, or via the included `linux.yml` GitHub Actions workflow.
+- **Linux packaging (`.deb`, AppImage, portable binary) is configured and builds green via CI** (`linux.yml` on ubuntu-22.04), and a `*-linux` tag publishes a Linux GitHub release. Native binaries cannot be compiled in this workspace itself (no Rust toolchain); build locally with the commands below.
 - The 3–20 MB bundle and <15 MB executable sizes are targets, not measured results. Release optimization is configured. WebView2 is not bundled; an offline fixed runtime would substantially exceed that size target.
 
 ## Windows prerequisites
@@ -80,7 +80,7 @@ All three store journal data in `~/.local/share/jotly/data/`, so you can switch 
 
 **MT4/MT5 on Linux:** those terminals usually run under **Wine**. The sync EAs work unchanged; in **Check MT4 / MT5 local folder** just pick the folder inside your Wine prefix, e.g. `~/.wine/drive_c/users/<you>/AppData/Roaming/MetaQuotes/Terminal/Common/Files/jotly`.
 
-A manually triggered `.github/workflows/linux.yml` workflow builds the same Linux artifacts (on `ubuntu-22.04` for broad glibc compatibility) if you put this source in a GitHub repository. That workflow has not been run here.
+A manually triggered `.github/workflows/linux.yml` workflow builds the same Linux artifacts (on `ubuntu-22.04` for broad glibc compatibility). Pushing a `*-linux` tag (e.g. `v1.0.0-linux`) also builds and publishes a GitHub release (e.g. `jotly v1.0.0 — Linux (x64)`) with the `.deb`, AppImage and portable binary attached.
 
 ## Browser preview
 

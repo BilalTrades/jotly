@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     tags: ['v*']
+permissions:
+  contents: write
 jobs:
   linux:
     runs-on: ubuntu-22.04
@@ -28,3 +30,34 @@ jobs:
             dist-portable/jotly
             src-tauri/target/release/bundle/deb/*.deb
             src-tauri/target/release/bundle/appimage/*.AppImage
+      - name: Publish release assets
+        if: startsWith(github.ref, 'refs/tags/') && contains(github.ref_name, '-linux')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          TITLE="jotly ${TAG%-linux} — Linux (x64)"
+          NOTES=$(cat <<'EOF'
+          Linux (x64) build of jotly — 100% free, offline-first trading journal. No telemetry, no network requests, MIT licensed.
+
+          **Debian / Ubuntu / Linux Mint** — install the `.deb` (apt pulls the webkit2gtk runtime automatically):
+          ```sh
+          sudo apt install ./jotly_*_amd64.deb
+          ```
+
+          **AppImage** — portable, bundles the webview runtime; needs FUSE (`sudo apt install libfuse2` on Mint 21/Ubuntu 22.04, `libfuse2t64` on Mint 22/Ubuntu 24.04):
+          ```sh
+          chmod +x jotly_*_amd64.AppImage && ./jotly_*_amd64.AppImage
+          ```
+
+          **Portable `jotly` binary** — needs the system webkit2gtk runtime.
+
+          Journal data lives in `~/.local/share/jotly/data/`. To move your Windows journal over, copy `%LOCALAPPDATA%\jotly\data\journal.json` there. MT4/MT5 sync works under Wine — pick the folder inside your Wine prefix when importing.
+          EOF
+          )
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TITLE" --notes "$NOTES" --latest=false
+          gh release upload "$TAG" \
+            src-tauri/target/release/bundle/deb/*.deb \
+            src-tauri/target/release/bundle/appimage/*.AppImage \
+            dist-portable/jotly \
+            --clobber
